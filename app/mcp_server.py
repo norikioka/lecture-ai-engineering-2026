@@ -27,6 +27,7 @@ server = MCPServer(
 server.tool()(tools.search_glossary)
 
 # TODO(第6回 演習): tools.get_lecture_summary も公開しよう（上の1行と同じ書き方）
+server.tool()(tools.get_lecture_summary)
 # 第3回で make_quiz を作った人は、それも公開できる
 
 

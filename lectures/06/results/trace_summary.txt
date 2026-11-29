@@ -1,0 +1,29 @@
+                 pydantic-ai v2.57.0 • Python 3.12.13
+      / \
+     /   \       agent: target • model: google:gemini-3.5-flash-lite • tools: 2 • capabilities: 0
+   /___.___\
+  /    |    \    observability: off — see every model and tool call live, with cost
+/      |      \    set it up free with Logfire and a GitHub login: https://pydantic.dev/ai-setup.md
+`---.._|_..---'    or use any OpenTelemetry backend: https://pydantic.dev/docs/ai/logfire/#otel
+
+                 goes away once observability is on — or PYDANTIC_AI_NO_BANNER=1
+[model] gemini-3.5-flash-lite
+[tools] MCP サーバー（app/mcp_servers.json）
+第2回では「ファインチューニングとLoRA」を学びます。主な内容は以下の通りです（第2回・PDF p.1〜2）。
+
+- **事前学習とファインチューニングの違い**：汎用的な能力を持つ事前学習モデルを、目的に合うデータで追加学習させる仕組みや、向く場面・向かない場面（出力形式や口調の調整に向く一方、新しい事実の記憶にはRAGなどが向く点）を理解します。
+- **SFT（教師ありファインチューニング）**：入力と望ましい出力のペアで学習させる手法と、データの質・形式の重要性を学びます。
+- **PEFTとLoRA**：全パラメータを更新するのではなく、小さな低ランク行列のみを学習するLoRAの考え方を通じて、GPUメモリや保存容量を節約しながら効率的に学習する方法を学びます。また、QLoRAとの違いについても触れます。
+- **演習**：Google Colab上で小さなモデル（Qwen3.5-0.8B）を使い、架空のFAQデータを用いたLoRA学習と評価（JSON形式の遵守率や過学習の確認など）を体験します。
+
+--- trace ---
+[tool call]   glossary_get_lecture_summary({'lecture': 2})
+[tool return] glossary_get_lecture_summary -> # 第2回 ファインチューニングとLoRA
+
+## この回のねらい
+
+- 事前学習とファインチューニングの違い、ファインチューニングが向く場面と向かない場面を理解する
+- LoRAの考え方を理解し、Google Colab上で小さなモデルを…
+[time] 回答完了まで 6.90 秒（検索・埋め込みを含む）
+[usage] 入力 1,364 tokens / 出力 276 tokens / モデル応答 2 回
+[cost] 生成APIの推定コスト: $0.001099 USD（埋め込み・索引構築分は含まない）

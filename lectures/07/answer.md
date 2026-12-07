@@ -98,7 +98,7 @@
     - ほかのサービス（無料利用枠を引く前、単価は Price List API）：Lambda 約 0.15 ドル（リクエスト 0.20 ドル／100 万回、実行 0.0000166667 ドル／GB 秒 × 0.125 GB × 3.424 秒 × 20,000 回）、API Gateway 約 0.07 ドル（3.50 ドル／100 万回）、Cognito 約 0.55 ドル（100 MAU × 0.0055 ドル）、CloudFront・S3・CloudWatch Logs は合わせて 0.01 ドル程度。**合計 約 1.4 ドル／月**。
     - 無料利用枠の条件（Lambda・Cognito など）は別に確かめる必要があり、この試算には含めていない。
 - AI ツールを使った箇所と、自分で確かめた範囲：Claude Code（AI）が、terraform の init・plan・apply、`curl`、ログの取り出し、単価の取得、この欄の下書きを行った。自分で確かめたのは、plan の内容と費用の見積りを読んで apply を承認したこと、AWS へのログインの承認、画面でのログインと質問、回答が返ること、この欄の内容。
-- 気づき・疑問：
+- 気づき・疑問：月額試算では、推論（約 0.65 ドル）と Cognito（約 0.55 ドル。質問数ではなく利用者数で決まる）で合計の大半を占め、推論の大半は出力トークンの分だった（入力 7 に対して出力 133）。費用を抑えるには、回答の長さと利用者数の見込みが効くと考える。疑問：会話を続けると過去の会話が入力に加わるため、実際の使い方で 1 回あたりの入力トークンがどこまで増えるかは、今回の 1 回の記録だけでは分からない。
 
 ### 実装 の記録
 
@@ -142,6 +142,8 @@
 <!-- 宿題まで書き終え、もう AWS を使わないと決めたときに片付けて、この欄を書いて push します。
      期限を過ぎても発展を続ける場合は「後で行う」を選んで予定の時期を書き、片付けたらこの欄を書き直して push します。 -->
 
-- 片付けの状況：済 / 後で行う（予定の時期：　　）
-- `terraform destroy` の最後の行：
-- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：
+- 片付けの状況：済（2026-12-07）
+- `terraform destroy` の最後の行：`Destroy complete! Resources: 36 destroyed.`（事前の `terraform plan -destroy` は `Plan: 0 to add, 0 to change, 36 to destroy.`）
+- state 用のバケットの削除（`delete-state-bucket.sh` の最後の行。バケット名に含まれるアカウント ID は伏せます）：`バケット simplechat-tfstate-<ACCOUNT_ID>-us-east-1 を削除しました。`
+  - 補足：Codespaces ではなく手元の Mac（`/usr/bin/env bash` が 3.2）で実行したところ、`delete-state-bucket.sh` は state が空であることの確認までは通ったが、`list-object-versions` の `--query` の部分がエラーになり、何も削除せずに止まった。同じ処理（全 9 版と削除マーカー 4 件を削除→バケットを削除→`backend.hcl` を削除）を、手で順に実行した。
+  - 残っていないことの確認（CLI、us-east-1）：S3（simplechat で始まるバケット）・CloudFront・Lambda・API Gateway・Cognito のユーザープール・CloudWatch Logs（`/aws/lambda/simplechat`）がすべて 0 件。

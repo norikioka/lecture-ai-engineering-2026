@@ -74,10 +74,30 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎
+- やったこと：演習の STEP 1〜5 を終え（PR #7）、ログ・`terraform state list`・料金表をもとに、基礎の 4 項目を記録した。
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
+  - 動作：2026-12-05 03:49:03 UTC（12:49 JST）に「明日の天気、大阪」と質問。ログの `Using model:` は `us.amazon.nova-lite-v1:0`。`usage` は入力 7・出力 133・合計 140 トークン。`REPORT` は Duration 3159.39 ms（課金 3424 ms、初回起動の Init 264.47 ms を含む）、メモリ 128 MB 中 90 MB 使用。
+  - 公開範囲：画面の URL（CloudFront）は誰でも開けるが、表示されるのはログイン画面だけ。API（API Gateway の `/chat`）は Cognito のトークンがないと 401 を返し、Lambda も呼ばれない（ログインせずに `curl` で呼んで `HTTP/2 401` を確認）。サインアップの画面はなく、`allowed_emails` に入れた 1 アドレスだけがログインできる。ログインしないと、質問を送ることも回答を受け取ることもできない。
+  - 構成（`terraform state list` の `data.` 以外 36 個を役割に対応づけ）：
+
+    | 役割 | 主なリソース |
+    |---|---|
+    | 画面の配信（CDN） | `aws_cloudfront_distribution.website`、`aws_cloudfront_origin_access_control.website` |
+    | 画面ファイルの保存 | `aws_s3_bucket.website`（public access block・バケットポリシー・CORS）、`aws_s3_object.index_html`・`config_js`・`frontend[...]`（CSS・JS） |
+    | 利用者の認証 | `aws_cognito_user_pool.chatbot`、`aws_cognito_user_pool_client.chatbot`、`aws_cognito_user.allowed[0]` |
+    | API の入口 | `aws_api_gateway_rest_api.chatbot`、`aws_api_gateway_authorizer.cognito`、`aws_api_gateway_method.chat_post`・`integration.chat_post`、`stage.prod`、OPTIONS と CORS の応答 |
+    | アプリの処理 | `aws_lambda_function.chat`、`aws_lambda_permission.api_gateway`、`aws_iam_role.chat_lambda` |
+    | 回答の生成 | `aws_iam_role_policy.chat_lambda_bedrock`（`bedrock:InvokeModel` と共有ロールへの AssumeRole だけ）、Lambda の環境変数 `MODEL_ID` |
+    | ログ | `aws_cloudwatch_log_group.chat_lambda`（保持 7 日）、`aws_iam_role_policy_attachment.chat_lambda_basic` |
+
+  - 月額試算：
+    - 前提：利用者 100 人 × 1 日 10 回 × 20 日 = 20,000 回／月。1 回あたりの入力 7・出力 133 トークン（STEP 5 の 1 回分。会話を続けると過去の会話が入力に加わるので、入力はこれより増える）。
+    - 単価（AWS Price List API、us-east-1、Nova Lite のオンデマンド）：入力 0.06 ドル／100 万トークン、出力 0.24 ドル／100 万トークン。
+    - 推論の月額 = 20,000 ×（7 × 0.06 ＋ 133 × 0.24）÷ 1,000,000 ＝ **約 0.65 ドル**（ほぼ出力の分）。
+    - ほかのサービス（無料利用枠を引く前、単価は Price List API）：Lambda 約 0.15 ドル（リクエスト 0.20 ドル／100 万回、実行 0.0000166667 ドル／GB 秒 × 0.125 GB × 3.424 秒 × 20,000 回）、API Gateway 約 0.07 ドル（3.50 ドル／100 万回）、Cognito 約 0.55 ドル（100 MAU × 0.0055 ドル）、CloudFront・S3・CloudWatch Logs は合わせて 0.01 ドル程度。**合計 約 1.4 ドル／月**。
+    - 無料利用枠の条件（Lambda・Cognito など）は別に確かめる必要があり、この試算には含めていない。
+- AI ツールを使った箇所と、自分で確かめた範囲：Claude Code（AI）が、terraform の init・plan・apply、`curl`、ログの取り出し、単価の取得、この欄の下書きを行った。自分で確かめたのは、plan の内容と費用の見積りを読んで apply を承認したこと、AWS へのログインの承認、画面でのログインと質問、回答が返ること、この欄の内容。
 - 気づき・疑問：
 
 ### 実装 の記録
